@@ -30,13 +30,11 @@ def enviar_arquivo(ip_servidor: str, caminho_arquivo: str, corromper: bool = Fal
     print(f"[*] Arquivo: {nome_arquivo} ({tamanho_arquivo} bytes)")
     print(f"[*] SHA-256 local: {hash_arquivo}")
 
-    # Se o arquivo for vazio (0 bytes) e o modo de teste estiver ativo, corrompe o hash
     hash_no_cabecalho = hash_arquivo
     if corromper and tamanho_arquivo == 0:
         hash_no_cabecalho = "0" * 64
         print("[TESTE] Arquivo vazio: enviando hash propositalmente adulterado.")
 
-    # Monta o cabeçalho em JSON e empacota seu tamanho em 4 bytes (Big-Endian)
     cabecalho = {
         "nome_arquivo": nome_arquivo,
         "tamanho_arquivo": tamanho_arquivo,
@@ -53,16 +51,13 @@ def enviar_arquivo(ip_servidor: str, caminho_arquivo: str, corromper: bool = Fal
             print(f"[ERRO] Não foi possível conectar ao servidor: {erro}")
             sys.exit(1)
 
-        # 1. Envia tamanho do cabeçalho (4 bytes) + cabeçalho JSON
         cliente.sendall(tamanho_cabecalho_bytes)
         cliente.sendall(cabecalho_bytes)
 
-        # 2. Envia o conteúdo do arquivo em blocos de 4 KB
         ja_corrompeu = False
         with open(caminho_arquivo, "rb") as arquivo:
             while bloco := arquivo.read(TAMANHO_BUFFER):
                 if corromper and not ja_corrompeu:
-                    # Inverte todos os bits do primeiro byte apenas em memória (XOR 0xFF)
                     bloco = bytes([bloco[0] ^ 0xFF]) + bloco[1:]
                     ja_corrompeu = True
                     print("[TESTE] Simulando corrupção: 1 byte alterado durante o envio.")
@@ -70,7 +65,6 @@ def enviar_arquivo(ip_servidor: str, caminho_arquivo: str, corromper: bool = Fal
 
         print("[*] Envio concluído. Aguardando validação do servidor...")
 
-        # 3. Recebe o retorno do servidor confirmando ou rejeitando o arquivo
         resposta = cliente.recv(1024).decode("utf-8")
         print(f"[SERVIDOR] {resposta}")
 

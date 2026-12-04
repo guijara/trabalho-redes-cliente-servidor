@@ -4,12 +4,10 @@ import os
 import socket
 import struct
 
-HOST = "0.0.0.0"  # Aceita conexões locais (localhost) e da rede local
+HOST = "0.0.0.0" 
 PORTA = 5001
 TAMANHO_BUFFER = 4096
 
-# Garante que o arquivo será salvo na pasta onde servidor.py está localizado,
-# independentemente do diretório de onde o script foi executado.
 DIRETORIO_SERVIDOR = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -28,15 +26,12 @@ def receber_exato(conexao: socket.socket, quantidade: int) -> bytes:
 def processar_cliente(conexao: socket.socket, endereco: tuple[str, int]) -> None:
     print(f"\n[+] Conexão estabelecida com {endereco[0]}:{endereco[1]}")
 
-    # 1. Lê os 4 bytes iniciais que indicam o tamanho do cabeçalho JSON
     bytes_tamanho_cabecalho = receber_exato(conexao, 4)
     (tamanho_cabecalho,) = struct.unpack("!I", bytes_tamanho_cabecalho)
 
-    # 2. Lê e decodifica o cabeçalho JSON com os metadados
     cabecalho_bruto = receber_exato(conexao, tamanho_cabecalho)
     cabecalho = json.loads(cabecalho_bruto.decode("utf-8"))
 
-    # os.path.basename impede ataques de path traversal (ex: "../../arquivo.txt")
     nome_arquivo = os.path.basename(cabecalho["nome_arquivo"])
     tamanho_arquivo = int(cabecalho["tamanho_arquivo"])
     hash_recebido = cabecalho["sha256"]
@@ -46,10 +41,8 @@ def processar_cliente(conexao: socket.socket, endereco: tuple[str, int]) -> None
 
     print(f"[*] Recebendo '{nome_arquivo}' ({tamanho_arquivo} bytes)...")
 
-    # 3. Recebe o conteúdo completo do arquivo em memória (sem gravar em disco ainda)
     dados_arquivo = receber_exato(conexao, tamanho_arquivo)
 
-    # 4. Calcula o SHA-256 dos bytes recebidos e compara com o enviado pelo cliente
     hash_calculado = hashlib.sha256(dados_arquivo).hexdigest()
 
     print(f"    Hash enviado pelo cliente : {hash_recebido}")
@@ -70,13 +63,10 @@ def processar_cliente(conexao: socket.socket, endereco: tuple[str, int]) -> None
 
 
 def iniciar_servidor() -> None:
-    # AF_INET = IPv4 | SOCK_STREAM = TCP
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as servidor:
-        # SO_REUSEADDR permite reiniciar o servidor imediatamente na mesma porta
-        # sem esperar o estado TCP TIME_WAIT expirar.
         servidor.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         servidor.bind((HOST, PORTA))
-        servidor.listen(1)  # 1 conexão por vez (sem threads)
+        servidor.listen(1)
 
         print(f"Servidor TCP aguardando conexões em {HOST}:{PORTA}...")
         print(f"Diretório de salvamento: {DIRETORIO_SERVIDOR}")
